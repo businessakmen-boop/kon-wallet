@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>KON Wallet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F2F1ED;
+    --card:#FFFFFF;
+    --ink:#17151C;
+    --ink-dim:rgba(23,21,28,0.5);
+    --ink-faint:rgba(23,21,28,0.32);
+    --line:rgba(23,21,28,0.08);
+    --pos:#2E9E5B;
+    --neg:#D14B4B;
+    --avatar-a:#7C6CF0;
+    --avatar-b:#F0A24E;
+    --radius-xl:26px;
+    --radius-lg:20px;
+    --radius-md:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{ background:#0c0b10; display:flex; align-items:center; justify-content:center; min-height:100vh; font-family:'Inter',sans-serif; padding:24px 12px; }
+  .stage{display:flex; flex-direction:column; align-items:center; gap:14px;}
+  .stage-label{font-family:'Space Grotesk',sans-serif; color:rgba(255,255,255,0.35); font-size:12px; letter-spacing:.14em; text-transform:uppercase;}
+
+  .phone{
+    width:380px; height:790px; background:var(--bg); border-radius:52px;
+    border:10px solid #0a090c; box-shadow:0 40px 90px -30px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.04);
+    position:relative; overflow:hidden; color:var(--ink);
+  }
+  .notch{position:absolute; top:10px; left:50%; transform:translateX(-50%); width:120px; height:28px; background:#0a090c; border-radius:20px; z-index:60;}
+
+  .tg-chrome{display:flex; align-items:center; justify-content:space-between; padding:14px 20px 0;}
+  .tg-back{display:flex; align-items:center; gap:4px; font-size:14px; font-weight:500; color:#4C88FF; cursor:pointer;}
+  .tg-dots{display:flex; gap:3px; padding:8px 4px; cursor:pointer;}
+  .tg-dots span{width:4px; height:4px; border-radius:50%; background:#9a97a3;}
+
+  .screens{position:relative; height:calc(100% - 122px); overflow:hidden;}
+  .screen{position:absolute; inset:0; opacity:0; pointer-events:none; overflow-y:auto; transition:opacity .25s ease;}
+  .screen.active{opacity:1; pointer-events:auto;}
+  .screen::-webkit-scrollbar{display:none;}
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif; margin:0; letter-spacing:-0.01em;}
+  .num{font-family:'Space Grotesk',sans-serif; font-variant-numeric:tabular-nums;}
+
+  .avatar{ border-radius:50%; background:linear-gradient(135deg, var(--avatar-a), var(--avatar-b)); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-family:'Space Grotesk',sans-serif; flex-shrink:0; }
+
+  /* HOME */
+  .home-pad{padding:10px 20px 18px;}
+  .head-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; cursor:pointer;}
+  .head-row .avatar{width:46px; height:46px; font-size:17px;}
+  .greet-hi{font-size:14px; color:var(--ink-dim);}
+  .greet-name{font-size:19px; font-weight:700;}
+
+  .bal-row{display:flex; align-items:flex-start; justify-content:space-between; gap:10px;}
+  .bal-label{font-size:12.5px; color:var(--ink-dim); margin-bottom:6px;}
+  .bal-amount{font-size:33px; font-weight:700;}
+  .wallet-pill{ display:flex; align-items:center; gap:9px; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:7px 12px 7px 14px; cursor:pointer; box-shadow:0 6px 14px -9px rgba(0,0,0,.12); margin-top:2px; }
+  .wp-name{font-size:12px; font-weight:600; line-height:1.25;}
+  .wp-addr{font-size:10px; color:var(--ink-faint); line-height:1.25;}
+  .wp-div{width:1px; height:26px; background:var(--line);}
+  .bal-delta{display:flex; align-items:center; gap:5px; font-size:13px; font-weight:600; margin-top:9px;}
+
+  .actions-row{display:flex; gap:10px; margin:20px 0;}
+  .act-pill{ flex:1; display:flex; align-items:center; justify-content:center; gap:7px; background:var(--card); border:1px solid var(--line); border-radius:26px; padding:13px 10px; font-size:13.5px; font-weight:600; cursor:pointer; box-shadow:0 8px 18px -12px rgba(0,0,0,.15); transition:transform .12s ease; }
+  .act-pill.icon-only{flex:0 0 46px; padding:13px;}
+  .act-pill:active{transform:scale(0.94);}
+
+  /* live coin chips */
+  .chip-strip{display:flex; gap:9px; overflow-x:auto; padding:1px 0 20px; margin:0 -20px; padding-left:20px; padding-right:20px;}
+  .chip-strip::-webkit-scrollbar{display:none;}
+  .coin-chip{flex:0 0 auto; display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:17px; padding:9px 13px 9px 9px; box-shadow:0 6px 14px -10px rgba(0,0,0,.12);}
+  .cc-ic{width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0;}
+  .cc-sym{font-size:11.5px; font-weight:700;}
+  .cc-price{font-size:11px; font-weight:600; font-family:'Space Grotesk',sans-serif;}
+  .cc-price.skeleton{display:inline-block; width:44px; height:9px; border-radius:3px; background:linear-gradient(90deg,#eee,#f6f6f6,#eee); background-size:200% 100%; animation:shimmer 1.2s infinite;}
+  @keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+  .cc-chg{font-size:10px; font-weight:700;}
+
+  .promo{ background:linear-gradient(150deg, #201f26, #0e0d11 75%); color:#fff; border-radius:var(--radius-lg); padding:18px 20px; position:relative; overflow:hidden; margin-bottom:22px; cursor:pointer; min-height:96px; }
+  .promo-title{font-size:15px; font-weight:600; line-height:1.4; max-width:62%; position:relative; z-index:2;}
+  .promo-cta{display:inline-flex; align-items:center; gap:4px; background:rgba(255,255,255,0.13); border-radius:20px; padding:6px 12px; font-size:11.5px; font-weight:600; margin-top:13px; position:relative; z-index:2;}
+  .p-coin{position:absolute; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk',sans-serif; font-weight:700; color:rgba(255,255,255,.6); background:radial-gradient(circle at 30% 28%, rgba(255,255,255,.28), rgba(255,255,255,.02) 72%); border:1px solid rgba(255,255,255,.16); z-index:1;}
+
+  .section-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
+  .section-title{font-size:15px; font-weight:700;}
+  .section-link{font-size:12px; color:var(--ink-dim); display:flex; align-items:center; gap:2px; cursor:pointer;}
+
+  .a-row{display:flex; align-items:center; gap:12px; padding:11px 4px; border-bottom:1px solid var(--line);}
+  .a-row:last-child{border-bottom:none;}
+  .a-ic{position:relative; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-weight:700; font-size:14px;}
+  .a-badge{position:absolute; bottom:-2px; right:-2px; width:17px; height:17px; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px #fff;}
+  .a-info{flex:1; min-width:0; font-size:13px;}
+  .a-info b{font-weight:600;}
+  .a-sub{font-size:11.5px; color:var(--ink-dim);}
+  .a-right{text-align:right;}
+  .a-amt{font-size:13.5px; font-weight:700; font-family:'Space Grotesk',sans-serif;}
+  .a-amt.pos{color:var(--pos);}
+  .a-approx{font-size:11px; color:var(--ink-faint);}
+
+  .live-badge{display:flex; align-items:center; gap:5px; font-size:10.5px; color:var(--ink-dim); padding:12px 4px 0;}
+  .live-dot{width:6px; height:6px; border-radius:50%; background:var(--pos); box-shadow:0 0 0 0 rgba(46,158,91,.5); animation:livepulse 2s infinite;}
+  @keyframes livepulse{0%{box-shadow:0 0 0 0 rgba(46,158,91,.4);}70%{box-shadow:0 0 0 6px rgba(46,158,91,0);}100%{box-shadow:0 0 0 0 rgba(46,158,91,0);}}
+
+  .bottom-nav{ position:absolute; bottom:0; left:0; right:0; height:74px; display:flex; align-items:center; justify-content:space-around; background:var(--card); border-top:1px solid var(--line); z-index:40; }
+  .nav-item{display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; color:var(--ink-faint); width:60px;}
+  .nav-item.active{color:var(--ink);}
+  .nav-item:active svg{transform:scale(0.85);}
+  .nav-item svg{transition:transform .15s ease;}
+  .nav-label{font-size:10.5px; font-weight:600;}
+
+  .toast{ position:absolute; bottom:90px; left:50%; transform:translateX(-50%) translateY(8px); background:var(--ink); color:#fff; font-size:12.5px; font-weight:600; padding:10px 16px; border-radius:30px; opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease; z-index:80; white-space:nowrap; }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .simple-screen{padding:16px 20px;}
+  .simple-title{font-size:20px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:12px;}
+  .placeholder-note{font-size:12.5px; color:var(--ink-dim); line-height:1.6; background:var(--card); border:1px solid var(--line); border-radius:var(--radius-md); padding:14px;}
+
+  .settings-group-label{font-size:11px; text-transform:uppercase; letter-spacing:.09em; color:var(--ink-faint); margin:16px 4px 8px;}
+  .settings-group-label:first-child{margin-top:2px;}
+  .settings-item{ display:flex; align-items:center; justify-content:space-between; padding:13px 14px; background:var(--card); border:1px solid var(--line); border-bottom:none; font-size:13.5px; font-weight:500; cursor:pointer; }
+  .settings-item:first-child{border-radius:var(--radius-md) var(--radius-md) 0 0;}
+  .settings-item:last-child{border-radius:0 0 var(--radius-md) var(--radius-md); border-bottom:1px solid var(--line);}
+  .settings-item span{color:var(--ink-faint); font-size:12px;}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="stage-label">KON Wallet — v4</div>
+  <div class="phone" id="phone">
+    <div class="notch"></div>
+    <div class="tg-chrome">
+      <div class="tg-back" onclick="toast('Назад')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4C88FF" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+        Назад
+      </div>
+      <div class="tg-dots" onclick="toast('Меню Telegram')"><span></span><span></span><span></span></div>
+    </div>
+
+    <div class="screens">
+
+      <!-- HOME -->
+      <div class="screen active" id="screen-home">
+        <div class="home-pad">
+          <div class="head-row">
+            <div>
+              <div class="greet-hi" id="greet-time">Добрый день,</div>
+              <div class="greet-name">Visux!</div>
+            </div>
+            <div class="avatar" id="avatar-home" onclick="switchTab('profile')">V</div>
+          </div>
+
+          <div class="bal-row">
+            <div>
+              <div class="bal-label">Общий баланс</div>
+              <div class="bal-amount num" id="total-balance">$0.00</div>
+              <div class="bal-delta" id="bal-delta">▲ $0.00 (0.0%)</div>
+            </div>
+            <div class="wallet-pill" onclick="toast('Смена кошелька')">
+              <div><div class="wp-name">Home wallet 1</div><div class="wp-addr">0x3567…989</div></div>
+              <div class="wp-div"></div>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+          </div>
+
+          <div class="actions-row">
+            <div class="act-pill" onclick="toast('Отправить')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+              Send
+            </div>
+            <div class="act-pill" onclick="toast('Получить')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 14h2M14 19h2M19 19h2"/></svg>
+              Receive
+            </div>
+            <div class="act-pill icon-only" onclick="toast('Своп')">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 3l4 4-4 4"/><path d="M21 7H7"/><path d="M7 21l-4-4 4-4"/><path d="M3 17h14"/></svg>
+            </div>
+          </div>
+
+          <div class="chip-strip" id="chip-strip"></div>
+
+          <div class="promo" onclick="toast('Пригласить друга')">
+            <div class="p-coin" style="width:72px;height:72px; top:-8px; right:10px; font-size:28px; transform:rotate(-8deg);">₿</div>
+            <div class="p-coin" style="width:52px;height:52px; top:48px; right:64px; font-size:20px; transform:rotate(10deg);">Ξ</div>
+            <div class="p-coin" style="width:40px;height:40px; top:80px; right:16px; font-size:16px; transform:rotate(-5deg);">$</div>
+            <div class="promo-title">Пригласи друга — получите 7 дней без комиссии KON на переводы в сети TON</div>
+            <div class="promo-cta">Поделиться приглашением ›</div>
+          </div>
+
+          <div class="section-row">
+            <div class="section-title">Активность</div>
+            <div class="section-link" onclick="switchTab('history')">Все <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 6l6 6-6 6"/></svg></div>
+          </div>
+          <div id="activity-preview"></div>
+          <div class="live-badge"><span class="live-dot"></span> Курсы в реальном времени · CoinGecko</div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="screen" id="screen-history">
+        <div class="simple-screen">
+          <div class="simple-title">История</div>
+          <div id="activity-full"></div>
+        </div>
+      </div>
+
+      <!-- CARDS -->
+      <div class="screen" id="screen-cards">
+        <div class="simple-screen">
+          <div class="simple-title">Карты</div>
+          <div class="placeholder-note">Виртуальные карты для оплаты крипто-балансом — экран в разработке.</div>
+        </div>
+      </div>
+
+      <!-- REWARDS -->
+      <div class="screen" id="screen-rewards">
+        <div class="simple-screen">
+          <div class="simple-title">Награды</div>
+          <div class="placeholder-note">Кэшбэк и программа лояльности — в разработке.</div>
+        </div>
+      </div>
+
+      <!-- PROFILE -->
+      <div class="screen" id="screen-profile">
+        <div class="simple-screen">
+          <div class="simple-title"><div class="avatar" id="avatar-profile" style="width:46px;height:46px;font-size:17px;">V</div>Visux</div>
+
+          <div class="settings-group-label">Аккаунт</div>
+          <div class="settings-item">Account <span>›</span></div>
+          <div class="settings-item">Wallets <span>2 ›</span></div>
+          <div class="settings-item">Contacts <span>›</span></div>
+
+          <div class="settings-group-label">Безопасность</div>
+          <div class="settings-item">Security <span>›</span></div>
+          <div class="settings-item">Notifications <span>Вкл ›</span></div>
+
+          <div class="settings-group-label">Предпочтения</div>
+          <div class="settings-item">Language <span>Русский ›</span></div>
+          <div class="settings-item">Currency <span>USD ›</span></div>
+          <div class="settings-item">Theme <span>System ›</span></div>
+
+          <div class="settings-group-label">Поддержка</div>
+          <div class="settings-item">Support <span>›</span></div>
+          <div class="settings-item">Terms of Service <span>›</span></div>
+          <div class="settings-item">Privacy Policy <span>›</span></div>
+          <div class="settings-item">AML Policy <span>›</span></div>
+          <div class="settings-item">About KON <span>1.0.0</span></div>
+
+          <div class="settings-group-label">Telegram</div>
+          <div class="settings-item">Bot <span>@kon_wallet_bot ›</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item active" data-tab="home" onclick="switchTab('home')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        <div class="nav-label">Home</div>
+      </div>
+      <div class="nav-item" data-tab="history" onclick="switchTab('history')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3l4 4-4 4"/><path d="M21 7H7"/><path d="M7 21l-4-4 4-4"/><path d="M3 17h14"/></svg>
+        <div class="nav-label">History</div>
+      </div>
+      <div class="nav-item" data-tab="cards" onclick="switchTab('cards')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>
+        <div class="nav-label">Cards</div>
+      </div>
+      <div class="nav-item" data-tab="rewards" onclick="switchTab('rewards')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-2 0-4-1-4-3a2 2 0 0 1 4 0 2 2 0 0 1 4 0c0 2-2 3-4 3z"/></svg>
+        <div class="nav-label">Rewards</div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">—</div>
+  </div>
+</div>
+
+<script>
+const holdings = [
+  {id:'bitcoin', sym:'BTC', name:'Bitcoin', amount:0.153, color:'#F7931A', bg:'#FCEBD5'},
+  {id:'ethereum', sym:'ETH', name:'Ethereum', amount:1.278, color:'#627EEA', bg:'#E6EAFB'},
+  {id:'tether', sym:'USDT', name:'Tether', amount:1908.0, color:'#26A17B', bg:'#DFF3EC'},
+  {id:'solana', sym:'SOL', name:'Solana', amount:14.89, color:'#14B37D', bg:'#DCF3EA'},
+  {id:'litecoin', sym:'LTC', name:'Litecoin', amount:2317.05, color:'#345D9D', bg:'#E1E8F2'},
+  {id:'dogecoin', sym:'DOGE', name:'Dogecoin', amount:625.118, color:'#C2A633', bg:'#F3ECD3'},
+];
+const bySymbol = {}; holdings.forEach(h=>bySymbol[h.sym]=h);
+let priceCache = {};
+
+function fmtUsd(n){return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});}
+function greetTime(){ const h = new Date().getHours(); return h<6?'Доброй ночи,':h<12?'Доброе утро,':h<18?'Добрый день,':'Добрый вечер,'; }
+document.getElementById('greet-time').textContent = greetTime();
+
+const txSeed = [
+  {dir:'out', title:'Отправлено на 0x3453…232', time:'23 мин назад', usd:763.17, coin:'USDT'},
+  {dir:'in', title:'Получено от 0x3453…232', time:'23 мин назад', usd:563.17, coin:'USDT'},
+  {dir:'in', title:'Получено от Marketplace', time:'1 ч назад', usd:214.40, coin:'ETH'},
+  {dir:'out', title:'Своп ETH → SOL', time:'вчера', usd:412.00, coin:'SOL'},
+  {dir:'in', title:'Получено от 0x9c1a…4fD8', usd:88.20, time:'вчера', coin:'BTC'},
+];
+function renderTx(tx){
+  const c = bySymbol[tx.coin];
+  const arrow = tx.dir==='out'
+    ? '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="3"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+    : '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--pos)" stroke-width="3"><path d="M12 5v14M5 12l7 7 7-7"/></svg>';
+  return `<div class="a-row">
+    <div class="a-ic" style="background:${c.bg}; color:${c.color};">${c.sym[0]}<span class="a-badge">${arrow}</span></div>
+    <div class="a-info"><b>${tx.title}</b><div class="a-sub">${tx.time}</div></div>
+    <div class="a-right"><div class="a-amt ${tx.dir==='in'?'pos':''}">${tx.dir==='in'?'+':'-'}${fmtUsd(tx.usd)}</div><div class="a-approx">≈ ${tx.usd.toFixed(0)} ${tx.coin}</div></div>
+  </div>`;
+}
+document.getElementById('activity-preview').innerHTML = txSeed.slice(0,3).map(renderTx).join('');
+document.getElementById('activity-full').innerHTML = txSeed.map(renderTx).join('');
+
+function renderChips(){
+  document.getElementById('chip-strip').innerHTML = holdings.map(h=>{
+    const p = priceCache[h.id];
+    return `<div class="coin-chip">
+      <div class="cc-ic" style="background:${h.bg}; color:${h.color};">${h.sym[0]}</div>
+      <div>
+        <div class="cc-sym">${h.sym}</div>
+        ${p ? `<div class="cc-price">${p.usd.toLocaleString('en-US',{maximumFractionDigits:p.usd<1?4:2})} <span class="cc-chg" style="color:${p.usd_24h_change>=0?'var(--pos)':'var(--neg)'};">${p.usd_24h_change>=0?'▲':'▼'}${Math.abs(p.usd_24h_change).toFixed(1)}%</span></div>` : `<div class="cc-price skeleton"></div>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+renderChips();
+
+function renderAll(){
+  renderChips();
+  const total = holdings.reduce((s,h)=>{const p=priceCache[h.id]; return s+(p?p.usd*h.amount:0);},0);
+  if(Object.keys(priceCache).length){
+    document.getElementById('total-balance').textContent = fmtUsd(total);
+    let wsum=0, wtotal=0;
+    holdings.forEach(h=>{const p=priceCache[h.id]; if(p){const v=p.usd*h.amount; wsum+=v*(p.usd_24h_change||0); wtotal+=v;}});
+    const avgChange = wtotal? wsum/wtotal : 0;
+    const deltaUsd = total*(avgChange/100);
+    const el = document.getElementById('bal-delta');
+    el.textContent = (deltaUsd>=0?'▲ +':'▼ ')+fmtUsd(Math.abs(deltaUsd))+' ('+avgChange.toFixed(1)+'%)';
+    el.style.color = deltaUsd>=0 ? 'var(--pos)' : 'var(--neg)';
+  }
+}
+
+async function refreshPrices(){
+  try{
+    const ids = holdings.map(h=>h.id).join(',');
+    const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`);
+    if(!res.ok) throw new Error('bad response');
+    const data = await res.json();
+    holdings.forEach(h=>{ if(data[h.id]) priceCache[h.id] = {usd:data[h.id].usd, usd_24h_change:data[h.id].usd_24h_change||0}; });
+    renderAll();
+  }catch(e){ /* silent, retried on next interval */ }
+}
+refreshPrices();
+setInterval(refreshPrices, 30000);
+
+function switchTab(tab){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+tab).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.tab===tab));
+  if(navigator.vibrate) navigator.vibrate(6);
+}
+
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 1500);
+}
+</script>
+</body>
+</html>
